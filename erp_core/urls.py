@@ -8,6 +8,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('core.urls')),
     path('', include('pharmacy.urls')), 
+    # path('pharmacy/', include('pharmacy.urls')),
     path('', include('company.urls')), 
     path('users/', include('users.urls')),
     path('', include('location.urls')),
@@ -18,6 +19,7 @@ urlpatterns = [
     path('', include('transaction_group.urls')),
     # path('', include('transaction_heads.urls')),
     path('', include('corporates.urls')),
+    path('', include('school.urls')),
 ]
 
 

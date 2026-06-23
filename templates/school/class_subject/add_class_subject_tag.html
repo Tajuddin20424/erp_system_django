@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Class Subject Tag{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h4 class="fw-bold mb-4">Class - Subject Tag</h4>
+
+    <!-- Class Combo -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Class_Combo</label>
+            <select id="class_id" class="form-select">
+                <option value="">-- Select Class --</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Left & Right Panel -->
+    <div class="row g-3">
+
+        <!-- বাম — Available Subjects -->
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white fw-bold">
+                    All Subjects
+                </div>
+                <div class="card-body p-0"
+                    style="min-height: 350px; max-height: 450px; overflow-y: auto;"
+                    id="leftPanel">
+                    <p class="text-muted p-3">Please select a class.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="col-md-2 d-flex align-items-center justify-content-center">
+            <span class="fs-3 text-muted">⇄</span>
+        </div>
+
+        <!-- ডান — Assigned Subjects -->
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white fw-bold">
+                    Assigned Subjects
+                </div>
+                <div class="card-body p-0"
+                    style="min-height: 350px; max-height: 450px; overflow-y: auto;"
+                    id="rightPanel">
+                    <p class="text-muted p-3">Please select a class.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Save Button -->
+    <div class="mt-4">
+        <button class="btn btn-primary px-5" id="saveBtn">💾 Save</button>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="{% static 'js/save_csrftoken.js' %}"></script>
+<script src="{% static 'js/school/class_subject/load_class_subject_tag.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Result Entry{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+  <div class="card shadow-sm p-4">
+    <h2>Result Entry</h2>
+
+    <form id="resultEntryForm" method="POST">
+      {% csrf_token %}
+
+      <div class="row">
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Exam</label>
+          <select id="exam_id" class="form-select">
+            <option value="">Select Exam</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Exam Date</label>
+          <input type="date" id="exam_date" class="form-control">
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Class</label>
+          <select id="class_id" class="form-select">
+            <option value="">Select Class</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Section</label>
+          <select id="section_id" class="form-select">
+            <option value="">Select Section</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Student</label>
+          <select id="student_id" class="form-select">
+            <option value="">Select Student</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label class="form-label fw-semibold">Remarks</label>
+          <input type="text" id="remarks" class="form-control">
+        </div>
+
+      </div>
+
+      <hr>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover table-sm">
+          <thead class="table-dark">
+            <tr>
+              <th>#</th>
+              <th>Subject</th>
+              <th>Type</th>
+              <th>Number</th>
+            </tr>
+          </thead>
+
+          <tbody id="resultSubjectTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center mt-3">
+        <button type="submit" id="saveBtn" class="btn btn-primary px-4">
+          💾 Save Result
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="{% static 'js/save_csrftoken.js' %}"></script>
+<script src="{% static 'js/school/result_entry/result_entry.js' %}"></script>
+{% endblock %}

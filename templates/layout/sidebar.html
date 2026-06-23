@@ -321,8 +321,8 @@
                 <li class="menu-item has-submenu">
                     <a href="#" class="submenu-toggle">Transactions <span class="arrow">›</span></a>
                     <ul class="submenu child-menu">
-                        <li><a href="/medicine/">Pharmacy Purchase </a></li>
-                        <li><a href="#">Pharmacy Issue </a></li>
+                        <li><a href="/purchase-list/">Pharmacy Purchase </a></li>
+                        <li><a href="/issue-list/">Pharmacy Issue </a></li>
                         <li><a href="#">Pharmacy Return </a></li>
                     </ul>
                 </li>
@@ -703,9 +703,18 @@
                 <li class="menu-item has-submenu">
                     <a href="#" class="submenu-toggle">Setup <span class="arrow">›</span></a>
                     <ul class="submenu child-menu">
-                        <li><a href="#">Category</a></li>
-                        <li><a href="#">Brand</a></li>
-                        <li><a href="#">Unit</a></li>
+                        
+                        <li><a href="{% url 'add_subject' %}">Subject</a></li>
+                        <li><a href="{% url 'add_class' %}">Class</a></li>
+                        <li><a href="{% url 'add_section' %}">Section</a></li>
+                        <li><a href="{% url 'add_class_subject_tag' %}">class_subject</a></li>
+                        <li><a href="{% url 'add_class_section_tag' %}">class_section</a></li>
+                        <li><a href="{% url 'add_student_admission' %}">student_admission</a></li>
+                        <li><a href="{% url 'add_result_grade' %}">result_grade</a></li>
+                        <li><a href="{% url 'add_exam_name' %}">exam_name</a></li>
+                        <li><a href="{% url 'add_result_entry' %}">result_entry</a></li> 
+                        <li><a href="{% url 'add_result_view' %}">result_view</a></li> 
+
                     </ul>
                 </li>
 

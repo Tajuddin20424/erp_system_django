@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'transaction_group',
     # 'transaction_heads',
     'corporates',
+    'school',
 ]
 
 MIDDLEWARE = [
@@ -88,7 +89,7 @@ WSGI_APPLICATION = 'erp_core.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'team_solutions_merged',
+        'NAME': 'team_solutions_merged (1)',
         'USER': 'root',         
         'PASSWORD': '',           
         'HOST': '127.0.0.1',
