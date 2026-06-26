@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.db import connection
+from datetime import datetime
 
 # Create your views here.
 
@@ -416,87 +417,130 @@ def remove_class_section_tag(request):
 def add_student_admission(request):
     return render(request, 'school/student_admission/student_admission.html')
 
+
 def load_admission_class(request):
     cursor = connection.cursor()
-    cursor.execute("SELECT id, name FROM school_class ORDER BY name")
-    class_list = [{"id": row[0], "name": row[1]} for row in cursor.fetchall()]
+    cursor.execute("""
+        SELECT id, name, status
+        FROM school_class
+        WHERE status = '1'
+        ORDER BY id ASC
+    """)
+    class_list = []
+    for row in cursor.fetchall():
+        class_list.append({
+            "id": row[0],
+            "name": row[1],
+            "status": row[2],
+        })
     return JsonResponse({"class_list": class_list})
 
+
 def load_admission_section(request):
-    class_id = request.GET.get('class_id')
+    class_id = request.GET.get("class_id")
+    if not class_id:
+        return JsonResponse({"section_list": []})
+
     cursor = connection.cursor()
     cursor.execute("""
-        SELECT s.id, s.name 
-        FROM school_section s
-        JOIN school_class_section_tag cst ON s.id = cst.section_id
-        WHERE cst.class_id = %s
-        ORDER BY s.name
-    """, [class_id])
-    
-    rows = cursor.fetchall()
-    if not rows:
-        cursor.execute("SELECT id, name FROM school_section ORDER BY name")
-        rows = cursor.fetchall()
+        SELECT id, name
+        FROM school_section
+        WHERE status = 'A'
+        ORDER BY id ASC
+    """)
 
-    section_list = [{"id": row[0], "name": row[1]} for row in rows]
+    section_list = []
+    for row in cursor.fetchall():
+        section_list.append({
+            "id": row[0],
+            "name": row[1],
+        })
     return JsonResponse({"section_list": section_list})
 
+
 def load_admission_subject(request):
-    class_id = request.GET.get('class_id')
+    class_id = request.GET.get("class_id")
+    if not class_id:
+        return JsonResponse({"subject_list": []})
+
     cursor = connection.cursor()
     cursor.execute("""
-        SELECT s.id, s.name, s.type 
-        FROM school_subject s
-        JOIN school_class_subject_tag cst ON s.id = cst.subject_id
-        WHERE cst.class_id = %s
-        ORDER BY s.name
-    """, [class_id])
-    
-    rows = cursor.fetchall()
-    if not rows:
-        cursor.execute("SELECT id, name, type FROM school_subject ORDER BY name")
-        rows = cursor.fetchall()
+        SELECT id, name, type
+        FROM school_subject
+        WHERE status IN ('1', 'A')
+        AND LOWER(type) = 'selective'
+        ORDER BY id ASC
+    """)
 
-    subject_list = [{"id": row[0], "name": row[1], "type": row[2]} for row in rows]
+    subject_list = []
+    for row in cursor.fetchall():
+        subject_list.append({
+            "id": row[0],
+            "name": row[1],
+            "type": row[2],
+        })
     return JsonResponse({"subject_list": subject_list})
+
 
 def save_student_admission(request):
     if request.method == "POST":
-        name = request.POST.get('name')
-        dob = request.POST.get('dob') or None
-        father = request.POST.get('father')
-        mother = request.POST.get('mother')
-        gender = request.POST.get('gender')
-        mobile = request.POST.get('mobile')
-        email = request.POST.get('email')
-        remake = request.POST.get('remake')
-        admission_date = request.POST.get('admission_date')
-        class_id = request.POST.get('class_id')
-        section_id = request.POST.get('section_id')
-        subject_ids = request.POST.getlist('subject_ids')
+        # ফর্ম থেকে আসা ডাটা রিসিভ করা
+        name = request.POST.get("name")
+        dob = request.POST.get("dob") or None
+        father = request.POST.get("father") or request.POST.get("father_name")
+        mother = request.POST.get("mother") or request.POST.get("mother_name")
+        gender = request.POST.get("gender")
+        mobile = request.POST.get("mobile")
+        email = request.POST.get("email")
+        remake = request.POST.get("remake") or request.POST.get("remarks")
+
+        admission_date = request.POST.get("admission_date")
+        class_id = request.POST.get("class_id")
+        section_id = request.POST.get("section_id")
+        
+        # সাবজেক্ট আইডি লিস্ট
+        subject_ids = request.POST.getlist("subject_ids") or request.POST.getlist("subject_ids[]")
+
+        added_on = datetime.now()
+        added_by = request.user.id if request.user.is_authenticated else None
 
         cursor = connection.cursor()
-        
-        student_sql = """
-            INSERT INTO school_student (name, dob, father_name, mother_name, gender, mobile, email, remarks, admission_date, class_id, section_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """
         try:
-            cursor.execute(student_sql, [name, dob, father, mother, gender, mobile, email, remake, admission_date, class_id, section_id])
-            cursor.execute("SELECT LAST_INSERT_ID()")
-            student_id = cursor.fetchone()[0]
+            # ১. school_student টেবিলে ডাটা ইনসার্ট 
+            # (এখানে কোনো student_id বা status রাখা যাবে না, কারণ টেবিলে এই কলামগুলো নেই)
+            cursor.execute("""
+                INSERT INTO school_student
+                (name, dob, father_name, mother_name, gender, mobile, email, remarks, admission_date, class_id, section_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """, [name, dob, father, mother, gender, mobile, email, remake, admission_date, class_id, section_id])
+            
+            # সদ্য ইনসার্ট হওয়া স্টুডেন্টের অটো-ইনক্রিমেন্ট 'id' তুলে আনা
+            student_id = cursor.lastrowid
 
-            for sub_id in subject_ids:
-                cursor.execute("""
-                    INSERT INTO school_student_subjects (student_id, subject_id)
-                    VALUES (%s, %s)
-                """, [student_id, sub_id])
+            # ২. school_student_admission টেবিলে ডাটা ইনসার্ট
+            cursor.execute("""
+                INSERT INTO school_student_admission
+                (student_id, admission_date, class_id, section_id, added_on, added_by, status)
+                VALUES (%s, %s, %s, %s, %s, %s, '1')
+            """, [student_id, admission_date, class_id, section_id, added_on, added_by])
+
+            # ৩. school_student_subjects টেবিলে সাবজেক্ট ম্যাপিং ইনসার্ট
+            if subject_ids:
+                for subject_id in subject_ids:
+                    cursor.execute("""
+                        INSERT INTO school_student_subjects
+                        (student_id, class_id, subject_id, status)
+                        VALUES (%s, %s, %s, '1')
+                    """, [student_id, class_id, subject_id])
 
             return JsonResponse({"status": "save", "student_id": student_id})
+            
         except Exception as e:
-            return JsonResponse({"status": "failed", "message": str(e)})
+            print("Database Error:", str(e))
+            return JsonResponse({"status": "error", "message": str(e)})
 
-    return JsonResponse({"status": "failed", "message": "Invalid request method."})
+    return JsonResponse({"status": "error", "message": "Invalid request"})
+
 
 
 # ── Result Grade Views (Raw SQL Match with JS fields) ──────────────────
