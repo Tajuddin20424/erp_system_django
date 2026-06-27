@@ -42,6 +42,7 @@ function loadClassSectionTag() {
         success: function (response) {
             console.log("Fixed Debug:", response);
             
+            // views.py থেকে পাঠানো 'data' এখানে ক্যাচ করা হচ্ছে
             let tag_list = response.data; 
             let tbody = '';
 
@@ -50,21 +51,13 @@ function loadClassSectionTag() {
                     let item = tag_list[i];
                     let sl = i + 1;
                     
-                    // 🎯 সেকশন নাম বের করার জন্য মাল্টিপল-কী Fallback (১০০% সেফটি চেক)
-                    let displayedSections = 'No Section';
-                    if (item.section_names) {
-                        displayedSections = item.section_names;
-                    } else if (item.sections) {
-                        displayedSections = item.sections;
-                    } else if (item.section_name) {
-                        displayedSections = item.section_name;
-                    }
+                    let displayedSections = item.section_names ? item.section_names : 'No Section';
                     
                     tbody += '<tr class="list-row">';
                     tbody += '  <td>' + sl + '</td>';
                     tbody += '  <td>' + item.class_id + '</td>';
                     tbody += '  <td>' + item.class_name + '</td>';
-                    tbody += '  <td><strong>' + displayedSections + '</strong></td>';
+                    tbody += '  <td>' + displayedSections + '</td>';
                     tbody += '  <td class="text-center">';
                     tbody += '    <button class="btn btn-sm btn-warning editBtn me-1" data-class-id="' + item.class_id + '">Edit</button>';
                     tbody += '    <button class="btn btn-sm btn-danger deleteBtn" data-class-id="' + item.class_id + '">Delete</button>';
@@ -123,7 +116,7 @@ $(document).on('click', '#saveBtn', function (e) {
             mode = "save";
             $('#saveBtn').html('💾 Save');
 
-            // ১০০ মিলি-сеকেন্ড ডিলে দিয়ে ইনস্ট্যান্ট রিয়েল-টাইম রিফ্রেশ
+            // ১০০ মিলি-সেকেন্ড ডিলে দিয়ে ফ্রেশ টেবিল লোড
             setTimeout(function() {
                 loadClassSectionTag();
             }, 100);

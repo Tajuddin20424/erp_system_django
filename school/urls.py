@@ -39,6 +39,7 @@ urlpatterns = [
     # path('remove-class-section-tag/', views.remove_class_section_tag, name='remove_class_section_tag'),
 
 
+    # ── Class Section Tag URLs ────────────────────────────
     path('add-class-section-tag/', views.add_class_section_tag, name='add_class_section_tag'),
     path('load-class-section-tag/', views.load_class_section_tag, name='load_class_section_tag'),
     path('save-class-section-tag/', views.save_class_section_tag, name='save_class_section_tag'),
@@ -79,6 +80,19 @@ urlpatterns = [
     path('save-result-entry/', views.save_result_entry, name='save_result_entry'),
 
     # ── Result View URLs ──────────────────────────────────────────────────
+    # path('add-result-view/', views.add_result_view, name='add_result_view'),
+    # path('load-result-view-exam/', views.load_result_view_exam, name='load_result_view_exam'),
+    # path('load-result-view-class/', views.load_result_view_class, name='load_result_view_class'),
+    # path('load-result-view-section/', views.load_result_view_section, name='load_result_view_section'),
+    # path('search-result-view/', views.search_result_view, name='search_result_view'),
+    # path('load-result-details/', views.load_result_details, name='load_result_details'),
+    # path('fetch-result-edit/', views.fetch_result_edit, name='fetch_result_edit'),
+    # path('update-result-entry/', views.update_result_entry, name='update_result_entry'),
+
+
+
+
+    # ── Result View URLs ──────────────────────────────────────────────────
     path('add-result-view/', views.add_result_view, name='add_result_view'),
     path('load-result-view-exam/', views.load_result_view_exam, name='load_result_view_exam'),
     path('load-result-view-class/', views.load_result_view_class, name='load_result_view_class'),
@@ -87,4 +101,5 @@ urlpatterns = [
     path('load-result-details/', views.load_result_details, name='load_result_details'),
     path('fetch-result-edit/', views.fetch_result_edit, name='fetch_result_edit'),
     path('update-result-entry/', views.update_result_entry, name='update_result_entry'),
+    path('delete-result-entry/', views.delete_result_entry, name='delete_result_entry'), # ডিলিট ইউআরএল যুক্ত করা হলো
 ]

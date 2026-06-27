@@ -4,7 +4,6 @@
 {% block title %}Exam Name{% endblock %}
 
 {% block content %}
-
 <div class="container py-4">
   <div class="row">
 
@@ -14,12 +13,12 @@
 
         <form id="addForm" method="POST">
           {% csrf_token %}
-
           <input type="hidden" id="exam_id">
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Exam Name</label>
-            <input type="text" id="name" class="form-control" placeholder="e.g., Midterm Exam">
+            <input type="text" id="name" class="form-control" placeholder="Select Exam" list="examListOptions" autocomplete="off">
+            <datalist id="examListOptions"></datalist>
           </div>
 
           <div class="d-flex justify-content-center mt-3">
@@ -27,7 +26,6 @@
               💾 Save
             </button>
           </div>
-
         </form>
       </div>
     </div>
@@ -44,9 +42,7 @@
                 <th>Action</th>
               </tr>
             </thead>
-
-            <tbody id="examTableBody">
-               </tbody>
+            <tbody id="examTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -54,7 +50,6 @@
 
   </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}

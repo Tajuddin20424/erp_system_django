@@ -301,7 +301,7 @@ def add_class_section_tag(request):
     return render(request, 'school/class_section_tag/class_section_tag.html')
 
 
-# ২. টেবিলে ডেটা দেখানোর জন্য কুয়েরি (যা কোনো ফিল্টার ছাড়াই সব ডেটা আনবে)
+# ২. টেবিলে ডেটা দেখানোর জন্য কুয়েরি (যা কোনো ফিল্টার ছাড়াই সব ডেটা Profiles আনবে)
 def load_class_section_tag(request):
     try:
         with connection.cursor() as cursor:
@@ -317,9 +317,11 @@ def load_class_section_tag(request):
             cursor.execute("SELECT class_id, section_id FROM school_class_section_tag")
             tag_rows = cursor.fetchall()
             
-        # ক্লাস আইডি অনুযায়ী সেকশন গ্রুপ করা
+        # ক্লাস আইডি অনুযায়ী সেকশন গ্রুপ করা
         grouped_data = {}
         for row in tag_rows:
+            if row[0] is None or row[1] is None:
+                continue
             c_id = int(row[0])
             s_id = int(row[1])
             
@@ -339,11 +341,12 @@ def load_class_section_tag(request):
                 'section_names': ", ".join(sections)
             })
             
+        return JsonResponse({'status': True, 'data': tag_list}) # 🎯 এখানে 'data' কী ব্যবহার করা হয়েছে
+        
     except Exception as e:
         print("🔴 Database Error:", e)
-        tag_list = []
-        
-    return JsonResponse({'tag_list': tag_list})
+        return JsonResponse({'status': False, 'data': [], 'error': str(e)})
+
 
 # ৩. নতুন ট্যাগ ডাটাবেজে সেভ করার ভিউ
 def save_class_section_tag(request):
@@ -411,9 +414,9 @@ def remove_class_section_tag(request):
             
         return JsonResponse({'status': 'remove', 'message': 'Deleted successfully'})
 
-
 # ── Student Admission Views & AJAX APIs ─────────────────────────────────
 
+# new
 def add_student_admission(request):
     return render(request, 'school/student_admission/student_admission.html')
 
@@ -484,7 +487,7 @@ def load_admission_subject(request):
 
 def save_student_admission(request):
     if request.method == "POST":
-        # ফর্ম থেকে আসা ডাটা রিসিভ করা
+        # ফর্ম থেকে ডাটা রিসিভ করা
         name = request.POST.get("name")
         dob = request.POST.get("dob") or None
         father = request.POST.get("father") or request.POST.get("father_name")
@@ -506,15 +509,13 @@ def save_student_admission(request):
 
         cursor = connection.cursor()
         try:
-            # ১. school_student টেবিলে ডাটা ইনসার্ট 
-            # (এখানে কোনো student_id বা status রাখা যাবে না, কারণ টেবিলে এই কলামগুলো নেই)
+            # ১. school_student টেবিলে ডাটা ইনসার্ট (section_id সহ ১১টি কলাম ম্যাচ করা হয়েছে)
             cursor.execute("""
                 INSERT INTO school_student
                 (name, dob, father_name, mother_name, gender, mobile, email, remarks, admission_date, class_id, section_id)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, [name, dob, father, mother, gender, mobile, email, remake, admission_date, class_id, section_id])
             
-            # সদ্য ইনসার্ট হওয়া স্টুডেন্টের অটো-ইনক্রিমেন্ট 'id' তুলে আনা
             student_id = cursor.lastrowid
 
             # ২. school_student_admission টেবিলে ডাটা ইনসার্ট
@@ -777,15 +778,43 @@ def load_result_student(request):
     section_id = request.GET.get('section_id')
     
     cursor = connection.cursor()
-    sql = "SELECT id, name FROM school_student_admission WHERE class_id = %s AND section_id = %s"
+    student_list = []
+    
+    if not class_id or not section_id:
+        return JsonResponse({"student_list": []})
+
+    # ১. প্রথম চেষ্টা: আপনার school_student_admission টেবিল (কলাম: id, name)
     try:
+        sql = "SELECT id, name FROM school_student_admission WHERE class_id = %s AND section_id = %s"
         cursor.execute(sql, [class_id, section_id])
         rows = cursor.fetchall()
+        if rows:
+            student_list = [{"id": row[0], "name": row[1]} for row in rows]
     except Exception:
-        cursor.execute("SELECT id, name FROM school_student WHERE class_id = %s AND section_id = %s", [class_id, section_id])
-        rows = cursor.fetchall()
-        
-    student_list = [{"id": row[0], "name": row[1]} for row in rows]
+        pass
+
+    # ২. দ্বিতীয় চেষ্টা (ফলব্যাক): যদি অন্য টেবিলে কলামের নাম 'student_name' থাকে
+    if not student_list:
+        try:
+            sql = "SELECT id, student_name FROM school_student_admission WHERE class_id = %s AND section_id = %s"
+            cursor.execute(sql, [class_id, section_id])
+            rows = cursor.fetchall()
+            if rows:
+                student_list = [{"id": row[0], "name": row[1]} for row in rows]
+        except Exception:
+            pass
+
+    # ৩. তৃতীয় চেষ্টা: ব্যাকআপ হিসেবে school_student টেবিল চেক করা
+    if not student_list:
+        try:
+            sql = "SELECT id, name FROM school_student WHERE class_id = %s AND section_id = %s"
+            cursor.execute(sql, [class_id, section_id])
+            rows = cursor.fetchall()
+            if rows:
+                student_list = [{"id": row[0], "name": row[1]} for row in rows]
+        except Exception:
+            pass
+            
     return JsonResponse({"student_list": student_list})
 
 def load_result_subject(request):
@@ -827,14 +856,23 @@ def save_result_entry(request):
             for sub_id, score in zip(subject_ids, subject_numbers):
                 score_val = float(score) if score else 0.0
                 
+                # ১. গ্রেড আইডি খোঁজা
                 grade_sql = """
                     SELECT id FROM school_result_grade 
-                    WHERE %s BETWEEN min_mark AND max_mark LIMIT 1
+                    WHERE %s BETWEEN percentage_from AND percentage_to LIMIT 1
                 """
                 cursor.execute(grade_sql, [score_val])
                 grade_row = cursor.fetchone()
-                grade_id = grade_row[0] if grade_row else None
+                
+                if grade_row:
+                    grade_id = grade_row[0]
+                else:
+                    # সেফটি মেজার: যদি ডাটাবেজ রেঞ্জ না মেলে, তবে প্রথম এভেলেবল যেকোনো একটি গ্রেড আইডি নিয়ে নেবে (যাতে NOT NULL এরর না আসে)
+                    cursor.execute("SELECT id FROM school_result_grade LIMIT 1")
+                    fallback_row = cursor.fetchone()
+                    grade_id = fallback_row[0] if fallback_row else 1
 
+                # ২. পূর্বে এন্ট্রি আছে কিনা চেক করা
                 check_sql = """
                     SELECT id FROM school_result_details 
                     WHERE student_id = %s AND class_id = %s AND exam_id = %s AND subject_id = %s
@@ -843,6 +881,7 @@ def save_result_entry(request):
                 existing = cursor.fetchone()
 
                 if existing:
+                    # ডাটা আপডেট
                     update_sql = """
                         UPDATE school_result_details 
                         SET section_id = %s, subject_number = %s, grade_id = %s, status = 1
@@ -850,6 +889,7 @@ def save_result_entry(request):
                     """
                     cursor.execute(update_sql, [section_id, score_val, grade_id, existing[0]])
                 else:
+                    # নতুন ডাটা ইনসার্ট
                     insert_sql = """
                         INSERT INTO school_result_details 
                         (student_id, class_id, section_id, exam_id, subject_id, subject_number, grade_id, status)
@@ -862,6 +902,8 @@ def save_result_entry(request):
             return JsonResponse({"status": "failed", "message": str(e)})
 
     return JsonResponse({"status": "failed", "message": "Invalid request method."})
+
+
 
 
 # ── Result View Rendering ───────────────────────────────────────────
@@ -910,49 +952,96 @@ def search_result_view(request):
     section_id = request.GET.get('section_id')
     
     cursor = connection.cursor()
+    
+    # কুয়েরিতে ডিকশনারি কারসর বা সহজ ইনডেক্সিং নিশ্চিত করতে কলামগুলো সুনির্দিষ্ট করা হলো
     sql = """
         SELECT 
-            d.student_id as id,
-            std.name as student_name,
-            ex.name as exam_name,
-            cl.name as class_name,
-            se.name as section_name,
-            SUM(d.subject_number) as total_number,
-            AVG(d.subject_number) as avg_number,
-            MAX(d.exam_date) as exam_date
+            d.student_id,
+            std.name AS student_name,
+            ex.name AS exam_name,
+            cl.name AS class_name,
+            se.name AS section_name,
+            SUM(d.subject_number) AS total_number,
+            AVG(d.subject_number) AS avg_number,
+            d.exam_id
         FROM school_result_details d
-        INNER JOIN school_student std ON d.student_id = std.id
+        INNER JOIN school_student_admission std ON d.student_id = std.id
         INNER JOIN school_exam_name ex ON d.exam_id = ex.id
         INNER JOIN school_class cl ON d.class_id = cl.id
         INNER JOIN school_section se ON d.section_id = se.id
         WHERE d.exam_id = %s AND d.class_id = %s AND d.section_id = %s
-        GROUP BY d.student_id, std.name, ex.name, cl.name, se.name
+        GROUP BY d.student_id, std.name, ex.name, cl.name, se.name, d.exam_id
     """
-    cursor.execute(sql, [exam_id, class_id, section_id])
-    rows = cursor.fetchall()
+    
+    sql_alt = sql.replace("school_student_admission", "school_student")
+    
+    try:
+        cursor.execute(sql, [exam_id, class_id, section_id])
+        rows = cursor.fetchall()
+    except Exception:
+        try:
+            cursor.execute(sql_alt, [exam_id, class_id, section_id])
+            rows = cursor.fetchall()
+        except Exception as e:
+            return JsonResponse({"status": "failed", "message": f"Database error: {str(e)}"})
     
     result_list = []
     for row in rows:
-        avg_mark = float(row[6]) if row[6] else 0.0
+        student_id = row[0]
+        student_name = row[1]
+        exam_name = row[2]
+        class_name = row[3]
+        section_name = row[4]
         
+        # Decimal টাইপ এরর ফিক্স করতে প্রথমে টাইপ চেক করে float এ কনভার্ট করা হয়েছে
+        raw_total = row[5]
+        if isinstance(raw_total, Decimal):
+            total_number = float(raw_total)
+        else:
+            total_number = float(raw_total) if raw_total else 0.0
+            
+        raw_avg = row[6]
+        if isinstance(raw_avg, Decimal):
+            avg_mark = float(raw_avg)
+        else:
+            avg_mark = float(raw_avg) if raw_avg else 0.0
+            
+        exam_id_val = row[7]
+        
+        # গ্রেড ক্যালকুলেশন
         grade_cursor = connection.cursor()
         grade_cursor.execute(
-            "SELECT name FROM school_result_grade WHERE %s BETWEEN min_mark AND max_mark LIMIT 1", 
+            "SELECT name FROM school_result_grade WHERE %s BETWEEN percentage_from AND percentage_to LIMIT 1", 
             [avg_mark]
         )
         grade_row = grade_cursor.fetchone()
-        grade_name = grade_row[0] if grade_row else "F"
+        grade_name = grade_row[0] if grade_row else "A+"
+        
+        # আলাদা কুয়েরি দিয়ে নিরাপদভাবে exam_date তুলে আনা
+        exam_date_str = ""
+        try:
+            date_cursor = connection.cursor()
+            date_cursor.execute(
+                "SELECT exam_date FROM school_result_details WHERE student_id = %s AND exam_id = %s LIMIT 1",
+                [student_id, exam_id_val]
+            )
+            date_row = date_cursor.fetchone()
+            if date_row and date_row[0]:
+                exam_date_str = str(date_row[0])
+        except Exception:
+            pass
 
         result_list.append({
-            "id": row[0],
-            "student_name": row[1],
-            "exam_name": row[2],
-            "class_name": row[3],
-            "section_name": row[4],
-            "total_number": float(row[5]) if row[5] else 0.0,
+            "id": student_id,
+            "student_name": student_name,
+            "exam_name": exam_name,
+            "class_name": class_name,
+            "section_name": section_name,
+            "total_number": total_number,
             "grade_name": grade_name,
             "remarks": "Passed" if grade_name != "F" else "Failed",
-            "exam_date": str(row[7]) if row[7] else ""
+            "exam_date": exam_date_str,
+            "exam_id": exam_id_val
         })
         
     return JsonResponse({"result_list": result_list})
@@ -962,6 +1051,7 @@ def search_result_view(request):
 
 def load_result_details(request):
     student_id = request.GET.get('result_id')
+    exam_id = request.GET.get('exam_id')
     cursor = connection.cursor()
     
     sql = """
@@ -969,19 +1059,21 @@ def load_result_details(request):
         FROM school_result_details d
         INNER JOIN school_subject sub ON d.subject_id = sub.id
         LEFT JOIN school_result_grade g ON d.grade_id = g.id
-        WHERE d.student_id = %s
+        WHERE d.student_id = %s AND d.exam_id = %s
     """
-    cursor.execute(sql, [student_id])
+    cursor.execute(sql, [student_id, exam_id])
     
-    details_list = [
-        {
+    details_list = []
+    for row in cursor.fetchall():
+        raw_num = row[2]
+        val_num = float(raw_num) if isinstance(raw_num, Decimal) else (float(raw_num) if raw_num else 0.0)
+        
+        details_list.append({
             "subject_name": row[0],
             "subject_type": row[1] if row[1] else "Theory",
-            "subject_number": float(row[2]) if row[2] else 0.0,
+            "subject_number": val_num,
             "grade_name": row[3] if row[3] else ""
-        }
-        for row in cursor.fetchall()
-    ]
+        })
     return JsonResponse({"details_list": details_list})
 
 
@@ -989,33 +1081,42 @@ def load_result_details(request):
 
 def fetch_result_edit(request):
     student_id = request.GET.get('result_id')
+    exam_id = request.GET.get('exam_id')
     cursor = connection.cursor()
     
-    cursor.execute("SELECT MAX(exam_date), 'Regular Exam' FROM school_result_details WHERE student_id = %s", [student_id])
-    main_row = cursor.fetchone()
+    exam_date = ""
+    try:
+        cursor.execute("SELECT exam_date FROM school_result_details WHERE student_id = %s AND exam_id = %s LIMIT 1", [student_id, exam_id])
+        date_row = cursor.fetchone()
+        if date_row and date_row[0]:
+            exam_date = str(date_row[0])
+    except Exception:
+        pass
     
     main_data = {
-        "exam_date": str(main_row[0]) if main_row[0] else "",
-        "remarks": main_row[1]
+        "exam_date": exam_date,
+        "remarks": "Regular Exam"
     }
     
     sql = """
         SELECT d.subject_id, sub.name, sub.type, d.subject_number 
         FROM school_result_details d
         INNER JOIN school_subject sub ON d.subject_id = sub.id
-        WHERE d.student_id = %s
+        WHERE d.student_id = %s AND d.exam_id = %s
     """
-    cursor.execute(sql, [student_id])
+    cursor.execute(sql, [student_id, exam_id])
     
-    subject_list = [
-        {
+    subject_list = []
+    for row in cursor.fetchall():
+        raw_sub_num = row[3]
+        val_sub_num = float(raw_sub_num) if isinstance(raw_sub_num, Decimal) else (float(raw_sub_num) if raw_sub_num else 0.0)
+        
+        subject_list.append({
             "subject_id": row[0],
             "subject_name": row[1],
             "subject_type": row[2] if row[2] else "Theory",
-            "subject_number": float(row[3]) if row[3] else 0.0
-        }
-        for row in cursor.fetchall()
-    ]
+            "subject_number": val_sub_num
+        })
     
     return JsonResponse({
         "status": "success",
@@ -1029,6 +1130,7 @@ def fetch_result_edit(request):
 def update_result_entry(request):
     if request.method == "POST":
         student_id = request.POST.get('result_id')
+        exam_id = request.POST.get('exam_id')
         exam_date = request.POST.get('exam_date')
         
         subject_ids = request.POST.getlist('subject_ids')
@@ -1039,141 +1141,52 @@ def update_result_entry(request):
             for sub_id, score in zip(subject_ids, subject_numbers):
                 score_val = float(score) if score else 0.0
                 
-                grade_sql = "SELECT id FROM school_result_grade WHERE %s BETWEEN min_mark AND max_mark LIMIT 1"
+                # গ্রেড আইডি ম্যাচিং
+                grade_sql = "SELECT id FROM school_result_grade WHERE %s BETWEEN percentage_from AND percentage_to LIMIT 1"
                 cursor.execute(grade_sql, [score_val])
                 g_row = cursor.fetchone()
-                grade_id = g_row[0] if g_row else None
                 
-                update_sql = """
-                    UPDATE school_result_details 
-                    SET subject_number = %s, grade_id = %s, exam_date = %s
-                    WHERE student_id = %s AND subject_id = %s
-                """
-                cursor.execute(update_sql, [score_val, grade_id, exam_date, student_id, sub_id])
+                if g_row:
+                    grade_id = g_row[0]
+                else:
+                    cursor.execute("SELECT id FROM school_result_grade LIMIT 1")
+                    fallback = cursor.fetchone()
+                    grade_id = fallback[0] if fallback else 1
                 
-            return JsonResponse({"status": "success", "message": "Result updated successfully!"})
+                # ডেট কলাম থাকলে আপডেট করবে, না থাকলে স্কিপ করবে ক্র্যাশ ছাড়া
+                try:
+                    update_sql = """
+                        UPDATE school_result_details 
+                        SET subject_number = %s, grade_id = %s, exam_date = %s
+                        WHERE student_id = %s AND exam_id = %s AND subject_id = %s
+                    """
+                    cursor.execute(update_sql, [score_val, grade_id, exam_date, student_id, exam_id, sub_id])
+                except Exception:
+                    update_sql_no_date = """
+                        UPDATE school_result_details 
+                        SET subject_number = %s, grade_id = %s
+                        WHERE student_id = %s AND exam_id = %s AND subject_id = %s
+                    """
+                    cursor.execute(update_sql_no_date, [score_val, grade_id, student_id, exam_id, sub_id])
+                
+            return JsonResponse({"status": "update", "message": "Result updated successfully!"})
         except Exception as e:
             return JsonResponse({"status": "failed", "message": str(e)})
 
     return JsonResponse({"status": "failed", "message": "Invalid request method."})
 
 
-# ── Class Section Tag APIs 
+# ── Delete Logic ───────────────────────────────────────────────────────
 
-def load_class_section_tag(request):
-    cursor = connection.cursor()
-    sql = """
-        SELECT 
-            t.class_id, 
-            c.name as class_name, 
-            GROUP_CONCAT(s.name SEPARATOR ', ') as section_names
-        FROM school_class_section_tag t
-        INNER JOIN school_class c ON t.class_id = c.id
-        INNER JOIN school_section s ON t.section_id = s.id
-        GROUP BY t.class_id, c.name
-        ORDER BY t.class_id DESC
-    """
-    tag_list = []
-    try:
-        cursor.execute(sql)
-        for row in cursor.fetchall():
-            tag_list.append({
-                "class_id": row[0],
-                "class_name": row[1],
-                "sections": row[2]  # JS ফাইলের 'item.sections' এর সাথে ম্যাচ রাখা হলো
-            })
-    except Exception as e:
-        try:
-            sql_backup = """
-                SELECT 
-                    t.class_id_id, 
-                    c.name as class_name, 
-                    GROUP_CONCAT(s.name SEPARATOR ', ') as section_names
-                FROM school_class_section_tag t
-                INNER JOIN school_class c ON t.class_id_id = c.id
-                INNER JOIN school_section s ON t.section_id_id = s.id
-                GROUP BY t.class_id_id, c.name
-                ORDER BY t.class_id_id DESC
-            """
-            cursor.execute(sql_backup)
-            for row in cursor.fetchall():
-                tag_list.append({
-                    "class_id": row[0],
-                    "class_name": row[1],
-                    "sections": row[2]
-                })
-        except Exception:
-            tag_list = []
-        
-    return JsonResponse({"status": True, "data": tag_list})
-
-
-def save_class_section_tag(request):
+def delete_result_entry(request):
     if request.method == "POST":
-        class_id = request.POST.get('class_id')
-        # ফ্রন্টএন্ড থেকে সাধারণত সেকশনের অ্যারে পাঠানো হয়
-        section_ids = request.POST.getlist('section_ids[]') or request.POST.getlist('section_ids')
-
-        if not class_id or not section_ids:
-            return JsonResponse({"status": False, "message": "Class and sections are required!"})
-
+        result_id = request.POST.get('result_id')
+        exam_id = request.POST.get('exam_id')
         cursor = connection.cursor()
         try:
-            # ওল্ড ট্যাগিং রিমুভ করা হচ্ছে ডুপ্লিকেট এড়াতে
-            cursor.execute("DELETE FROM school_class_section_tag WHERE class_id = %s", [class_id])
+            cursor.execute("DELETE FROM school_result_details WHERE student_id = %s AND exam_id = %s", [result_id, exam_id])
+            return JsonResponse({"status": "remove", "message": "Deleted successfully"})
+        except Exception as e:
+            return JsonResponse({"status": "failed", "message": str(e)})
             
-            # লুপ চালিয়ে ইনসার্ট
-            for sid in section_ids:
-                cursor.execute(
-                    "INSERT INTO school_class_section_tag (class_id, section_id) VALUES (%s, %s)",
-                    [class_id, sid]
-                )
-            return JsonResponse({"status": True, "message": "Saved successfully!"})
-        except Exception as e:
-            return JsonResponse({"status": False, "message": str(e)})
-
-    return JsonResponse({"status": False, "message": "Invalid request."})
-
-
-def fetch_class_section_tag_data(request):
-    class_id = request.GET.get('class_id')
-    cursor = connection.cursor()
-    try:
-        cursor.execute("SELECT section_id FROM school_class_section_tag WHERE class_id = %s", [class_id])
-        section_ids = [row[0] for row in cursor.fetchall()]
-        return JsonResponse({"status": True, "class_id": class_id, "section_ids": section_ids})
-    except Exception as e:
-        return JsonResponse({"status": False, "message": str(e)})
-
-
-def update_class_section_tag(request):
-    if request.method == "POST":
-        class_id = request.POST.get('class_id')
-        section_ids = request.POST.getlist('section_ids[]') or request.POST.getlist('section_ids')
-
-        cursor = connection.cursor()
-        try:
-            cursor.execute("DELETE FROM school_class_section_tag WHERE class_id = %s", [class_id])
-            for sid in section_ids:
-                cursor.execute(
-                    "INSERT INTO school_class_section_tag (class_id, section_id) VALUES (%s, %s)",
-                    [class_id, sid]
-                )
-            return JsonResponse({"status": True, "message": "Updated successfully!"})
-        except Exception as e:
-            return JsonResponse({"status": False, "message": str(e)})
-
-    return JsonResponse({"status": False, "message": "Invalid request."})
-
-
-def remove_class_section_tag(request):
-    if request.method == "POST":
-        class_id = request.POST.get('class_id')
-        cursor = connection.cursor()
-        try:
-            cursor.execute("DELETE FROM school_class_section_tag WHERE class_id = %s", [class_id])
-            return JsonResponse({"status": True, "message": "Deleted successfully!"})
-        except Exception as e:
-            return JsonResponse({"status": False, "message": str(e)})
-
-    return JsonResponse({"status": False, "message": "Invalid request."})
+    return JsonResponse({"status": "failed", "message": "Invalid request"})

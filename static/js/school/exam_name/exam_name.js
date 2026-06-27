@@ -1,15 +1,19 @@
+
 function loadExamName() {
     $.ajax({
         url: '/load-exam-name/',
         method: 'GET',
         dataType: 'json',
         success: function (response) {
-            // views.py থেকে 'data' আসছে, তাই response.data ব্যবহার করতে হবে
             let exam_list = response.data;
             let tbody = '';
+            let datalistOptions = ''; // ড্রপডাউনের জন্য ভেরিয়েবল
 
             if (exam_list && exam_list.length > 0) {
+                let uniqueNames = [];
+
                 $.each(exam_list, function (index, a) {
+                    // টেবিল রো তৈরি
                     tbody += `
                         <tr>
                             <td>${index + 1}</td>
@@ -21,12 +25,19 @@ function loadExamName() {
                             </td>
                         </tr>
                     `;
+
+                    // ড্রপডাউন সাজেশনে ইউনিক নাম ইনসার্ট করা (Midterm, Final ইত্যাদি)
+                    if (!uniqueNames.includes(a.name)) {
+                        uniqueNames.push(a.name);
+                        datalistOptions += `<option value="${a.name}"></option>`;
+                    }
                 });
             } else {
                 tbody = '<tr><td colspan="4" class="text-center">No exam data available.</td></tr>';
             }
 
             $('#examTableBody').html(tbody);
+            $('#examListOptions').html(datalistOptions); // HTML-এর ডাটালিস্ট আপডেট
         },
         error: function () {
             alert('Failed to load exam list...');
@@ -34,14 +45,14 @@ function loadExamName() {
     });
 }
 
-// পেজ লোড হওয়ার সাথে সাথে ডেটা আসবে
+// পেজ লোড হওয়ার সাথে সাথে রান হবে
 $(document).ready(function () {
     loadExamName();
 });
 
 let mode = "save";
 
-// ফর্ম সাবমিট অথবা সেভ বাটনে ক্লিক হ্যান্ডেল করা
+// সেভ এবং আপডেট হ্যান্ডলার
 $(document).on('click', '#saveBtn', function (e) {
     e.preventDefault();
 
@@ -62,8 +73,6 @@ $(document).on('click', '#saveBtn', function (e) {
             success: function (response) {
                 if (response.status === true) {
                     alert('Saved successfully');
-                    
-                    // ফর্ম ক্লিয়ার এবং টেবিল রিলোড
                     $('#exam_id').val('');
                     $('#name').val('');
                     loadExamName();
@@ -87,13 +96,10 @@ $(document).on('click', '#saveBtn', function (e) {
             success: function (response) {
                 if (response.status === true) {
                     alert('Updated successfully');
-                    
-                    // ফর্ম রিসেট, মোড রিসেট এবং টেবিল রিলোড
                     $('#exam_id').val('');
                     $('#name').val('');
                     mode = "save";
                     $('#saveBtn').text('💾 Save');
-                    
                     loadExamName();
                 } else {
                     alert(response.message || 'Error occurred while updating.');
@@ -128,7 +134,7 @@ $(document).on('click', '.editBtn', function (e) {
     });
 });
 
-// ডিলিট বাটন লजিক
+// ডিলিট বাটন লজিক
 $(document).on('click', '.deleteBtn', function (e) {
     e.preventDefault();
     let exam_id = $(this).data('id');
@@ -140,7 +146,6 @@ $(document).on('click', '.deleteBtn', function (e) {
             headers: { "X-CSRFToken": csrftoken },
             data: { 'exam_id': exam_id },
             success: function (response) {
-                // views.py থেকে status: True আসে, তাই এটি ফিক্স করা হলো
                 if (response.status === true) {
                     alert('Deleted successfully');
                     loadExamName();
