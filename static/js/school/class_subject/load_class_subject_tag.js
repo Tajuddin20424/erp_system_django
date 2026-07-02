@@ -27,7 +27,7 @@ function loadClassCombo() {
     });
 }
 // ─────────────────────────────────────────────
-// 2. Class select করলে — দুই panel load করো
+// 2. "Load both panels on class selection"
 // ─────────────────────────────────────────────
 function loadPanels() {
 
@@ -142,7 +142,7 @@ $(document).on('click', '#saveBtn', function () {
         return;
     }
 
-    // ডান পাশের সব subject id নাও
+    // Get all subject IDs from the right side
     let subject_ids = [];
     $('#rightPanel .subject-item').each(function () {
         subject_ids.push($(this).data('id'));

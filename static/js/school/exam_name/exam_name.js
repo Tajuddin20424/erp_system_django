@@ -7,13 +7,13 @@ function loadExamName() {
         success: function (response) {
             let exam_list = response.data;
             let tbody = '';
-            let datalistOptions = ''; // ড্রপডাউনের জন্য ভেরিয়েবল
+            let datalistOptions = ''; // "Variable for dropdown"
 
             if (exam_list && exam_list.length > 0) {
                 let uniqueNames = [];
 
                 $.each(exam_list, function (index, a) {
-                    // টেবিল রো তৈরি
+                    // "Create table row"
                     tbody += `
                         <tr>
                             <td>${index + 1}</td>
@@ -26,7 +26,7 @@ function loadExamName() {
                         </tr>
                     `;
 
-                    // ড্রপডাউন সাজেশনে ইউনিক নাম ইনসার্ট করা (Midterm, Final ইত্যাদি)
+                    // "Insert unique names into the dropdown suggestion"
                     if (!uniqueNames.includes(a.name)) {
                         uniqueNames.push(a.name);
                         datalistOptions += `<option value="${a.name}"></option>`;
@@ -37,7 +37,7 @@ function loadExamName() {
             }
 
             $('#examTableBody').html(tbody);
-            $('#examListOptions').html(datalistOptions); // HTML-এর ডাটালিস্ট আপডেট
+            $('#examListOptions').html(datalistOptions); // "Update the datalist HTML"
         },
         error: function () {
             alert('Failed to load exam list...');
@@ -45,14 +45,14 @@ function loadExamName() {
     });
 }
 
-// পেজ লোড হওয়ার সাথে সাথে রান হবে
+// "Run on page load"
 $(document).ready(function () {
     loadExamName();
 });
 
 let mode = "save";
 
-// সেভ এবং আপডেট হ্যান্ডলার
+// "Save and update handler"
 $(document).on('click', '#saveBtn', function (e) {
     e.preventDefault();
 
@@ -112,7 +112,7 @@ $(document).on('click', '#saveBtn', function (e) {
     }
 });
 
-// এডিট বাটন লজিক
+// "Edit button logic"
 $(document).on('click', '.editBtn', function (e) {
     e.preventDefault();
     let id = $(this).data('id');
@@ -134,7 +134,7 @@ $(document).on('click', '.editBtn', function (e) {
     });
 });
 
-// ডিলিট বাটন লজিক
+// "Delete button logic"
 $(document).on('click', '.deleteBtn', function (e) {
     e.preventDefault();
     let exam_id = $(this).data('id');

@@ -42,7 +42,7 @@ function loadClassSectionTag() {
         success: function (response) {
             console.log("Fixed Debug:", response);
             
-            // views.py থেকে পাঠানো 'data' এখানে ক্যাচ করা হচ্ছে
+            // "Catching 'data' sent from views.py"
             let tag_list = response.data; 
             let tbody = '';
 
@@ -109,14 +109,14 @@ $(document).on('click', '#saveBtn', function (e) {
         success: function (response) {
             alert(mode === 'save' ? "Saved successfully" : "Updated successfully");
             
-            // ফর্ম ক্লিয়ার করা
+            // "Clearing the form"
             $('#tag_id').val('');
             $('#class_id').val('');
             $('.sectionCheck').prop('checked', false);
             mode = "save";
             $('#saveBtn').html('💾 Save');
 
-            // ১০০ মিলি-সেকেন্ড ডিলে দিয়ে ফ্রেশ টেবিল লোড
+            // "Load fresh table with a 100ms delay"
             setTimeout(function() {
                 loadClassSectionTag();
             }, 100);

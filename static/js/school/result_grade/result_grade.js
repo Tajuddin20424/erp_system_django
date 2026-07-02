@@ -4,7 +4,7 @@ function loadResultGrade() {
         method: 'GET',
         dataType: 'json',
         success: function (response) {
-            // response.data থেকে লিস্ট রিড করা হচ্ছে
+            // "Read the list from response.data"
             let grade_list = response.data; 
             let tbody = '';
 

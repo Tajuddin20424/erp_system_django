@@ -8,7 +8,7 @@ $(document).on('click', '#saveBtn', function (e) {
     e.preventDefault();
 
     let name = $('#name').val().trim();
-    let sec_id = $('#sec_id').val(); // ✅ সাবজেক্টের বদলে সেকশনের সঠিক আইডি ধরা হয়েছে
+    let sec_id = $('#sec_id').val(); // "Caught the correct section ID instead of the subject ID"
 
     if (!name) {
         alert("Please enter section name.");
@@ -40,7 +40,7 @@ $(document).on('click', '#saveBtn', function (e) {
             headers: { "X-CSRFToken": csrftoken },
             data: {
                 'name': name,
-                'sec_id': sec_id  // ✅ সঠিক কি (key) পাঠানো হচ্ছে যা views.py এ ম্যাচ করবে
+                'sec_id': sec_id  // "Sending the correct key to match with views.py"
             },
             success: function (response) {
                 alert("Updated successfully");
@@ -62,13 +62,13 @@ $(document).on('click', '.editBtn', function(e) {
     e.preventDefault();
 
     $('#name').val($(this).data('name'));
-    $('#sec_id').val($(this).data('id')); // ✅ সঠিক সেকশন আইডিতে ডেটা পুশ হচ্ছে
+    $('#sec_id').val($(this).data('id')); // "Caught the correct section ID instead of the subject ID"
 
     mode = 'update';
     $('#saveBtn').text('Update');
 });
 
-// ✅ নতুন ডিলিট হ্যান্ডলার যুক্ত করা হয়েছে যা আগে ছিল না
+// "Added a new delete handler that wasn't there before"
 $(document).on('click', '.deleteBtn', function (e) {
     e.preventDefault();
     
@@ -86,7 +86,7 @@ $(document).on('click', '.deleteBtn', function (e) {
                 alert("Deleted successfully");
                 loadSection();
                 
-                // এডিটিং এর সময় ডিলিট চাপলে ফর্ম ক্লিয়ার হবে
+                // "Clear the form when delete is clicked"
                 if ($('#sec_id').val() == sec_id) {
                     $('#name').val('');
                     $('#sec_id').val('');

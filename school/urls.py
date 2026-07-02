@@ -93,13 +93,33 @@ urlpatterns = [
 
 
     # ── Result View URLs ──────────────────────────────────────────────────
+    # path('add-result-view/', views.add_result_view, name='add_result_view'),
+    # path('load-result-view-exam/', views.load_result_view_exam, name='load_result_view_exam'),
+    # path('load-result-view-class/', views.load_result_view_class, name='load_result_view_class'),
+    # path('load-result-view-section/', views.load_result_view_section, name='load_result_view_section'),
+    # path('search-result-view/', views.search_result_view, name='search_result_view'),
+    # path('load-result-details/', views.load_result_details, name='load_result_details'),
+    # path('fetch-result-edit/', views.fetch_result_edit, name='fetch_result_edit'),
+    # path('update-result-entry/', views.update_result_entry, name='update_result_entry'),
+    # path('delete-result-entry/', views.delete_result_entry, name='delete_result_entry'), 
+
+
+
+
+    # ── Result View Render Route ───────────────────────────────────────
     path('add-result-view/', views.add_result_view, name='add_result_view'),
+
+    # ── Dropdowns Routing ──────────────────────────────────────────────
     path('load-result-view-exam/', views.load_result_view_exam, name='load_result_view_exam'),
     path('load-result-view-class/', views.load_result_view_class, name='load_result_view_class'),
     path('load-result-view-section/', views.load_result_view_section, name='load_result_view_section'),
+    
+    path('load-result-view-students/', views.load_result_view_students, name='load_result_view_students'),
+
+    # ── Search & Actions Routing ───────────────────────────────────────
     path('search-result-view/', views.search_result_view, name='search_result_view'),
     path('load-result-details/', views.load_result_details, name='load_result_details'),
     path('fetch-result-edit/', views.fetch_result_edit, name='fetch_result_edit'),
     path('update-result-entry/', views.update_result_entry, name='update_result_entry'),
-    path('delete-result-entry/', views.delete_result_entry, name='delete_result_entry'), # ডিলিট ইউআরএল যুক্ত করা হলো
+    path('delete-result-entry/', views.delete_result_entry, name='delete_result_entry'),
 ]

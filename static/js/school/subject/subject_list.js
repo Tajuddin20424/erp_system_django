@@ -7,7 +7,7 @@ $(document).on('click', '#saveBtn', function (e) {
 
     let name = $('#name').val().trim();
     let subType = $('#subType').val();
-    let sub_id = $('#sub_id').val(); // ✅ HTML এর হিডেন ইনপুটের সাথে সিঙ্ক করা হয়েছে
+    let sub_id = $('#sub_id').val(); // "Synced with HTML hidden input"
 
     if (!name) {
         alert("Please enter subject name.");
@@ -70,7 +70,7 @@ $(document).on('click', '.editBtn', function(e) {
     // Populate the form fields with data attributes
     $('#name').val($(this).data('name'));
     $('#subType').val($(this).data('type'));
-    $('#sub_id').val($(this).data('id')); // ✅ সঠিক আইডি ইনজেক্ট হচ্ছে
+    $('#sub_id').val($(this).data('id')); // "Synced with HTML hidden input"
 
     // Shift to update mode
     mode = 'update';
